@@ -1,3 +1,4 @@
-# Subdirectories are not part of this repository
+# Subdirectories are not part of this repository, except scripts/
 */
+!scripts/
 .DS_Store

@@ -19,7 +19,7 @@ A full run takes about 30 to 45 minutes. Most of that is the AI extraction steps
 | Ontology | 8 domains named `Retail BON - …`:<br>• 6 retail domains: 50 nodes, 63 relationships<br>• People: 20 nodes<br>• Process: 21 nodes, 60 edges<br>Each node is linked to tables, columns and semantic view metrics. |
 | Documents | 20 PDFs on `@RETAIL_BON.PROCESS.GOVERNANCE_DOCS`, parsed with `AI_PARSE_DOCUMENT`. Keywords are extracted with `AI_COMPLETE` and mapped to process and people entities. |
 | Agents | • `RETAIL_BON.PUBLIC.RETAIL_ANALYST_AGENT`: ontology search plus 8 semantic view tools, with a root-cause playbook<br>• `RETAIL_BON.PUBLIC.RETAIL_ANALYST_AGENT_NO_ONTOLOGY`: the 6 retail semantic views only, kept for comparison |
-| Demo assets | `ontology_demo.html` (slide deck), `demo-guide.md`, `sample-questions.md`, `infographics/` |
+| Demo assets | `ontology_demo.html` (slide deck), `demo-guide.md`, `sample-questions.md` |
 
 ## 2. Prerequisites
 
@@ -41,7 +41,7 @@ A full run takes about 30 to 45 minutes. Most of that is the AI extraction steps
 
 ## 3. Build order
 
-Run the scripts in this exact order. Some numbers are out of sequence on purpose: the semantic views need the People and Process objects, and the agents need the semantic views.
+Run the scripts in this exact order. They're all in the `scripts/` folder. Some numbers are out of sequence on purpose: the semantic views need the People and Process objects, and the agents need the semantic views.
 
 | Step | Script | What it does | Notes |
 |---|---|---|---|
@@ -151,11 +151,11 @@ The ontology domains live outside the database, so dropping `RETAIL_BON` doesn't
 
 | File | Purpose |
 |---|---|
-| `01_setup.sql` … `14_process_ontology.sql`, `03b_ontology_base.sql` | Build scripts (order in §3) |
+| `scripts/01_setup.sql` … `scripts/14_process_ontology.sql`, `scripts/03b_ontology_base.sql` | Build scripts (order in §3) |
 | `ontology_demo.html` | Slide deck, including the Process map and root-cause slides |
 | `ontology_learnings.html` | Notes on lessons from building the ontology |
 | `demo-guide.md` | Talk track |
 | `sample-questions.md` | Questions to compare the two agents |
 | `requirements.md` | Original requirements |
-| `infographics/` | SVG and PNG diagrams for the People, Process and Technology write-up |
-| `merchant usecases/` | Background material |
+| `infographics/` | SVG and PNG diagrams (local only, not in the repository) |
+| `merchant usecases/` | Background material (local only, not in the repository) |
