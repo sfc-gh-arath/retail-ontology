@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="snowflake-source" content="cortex-agent-authored" />
+  <title>Business Ontology on Snowflake – Retail BON Demo</title>
+  <script type="application/json" id="snowflake-report-metadata">
+  {
+    "generated": "2026-12-03",
+    "intent": "Click-through demo deck: problems an ontology solves, Snowflake ontology features, the Process and People layers with root-cause tracing, differentiators (Retail BON example)",
+    "dataSources": [
+      { "type": "object", "fqn": "RETAIL_BON (8 domain schemas incl. PEOPLE and PROCESS, 8 semantic views)" },
+      { "type": "object", "fqn": "Business Ontology domains 'Retail BON - *' (8 domains, 92 nodes, 173 relationships, 141 representations)" },
+      { "type": "object", "fqn": "RETAIL_BON.PROCESS.PROCESS_SV, RETAIL_BON.PROCESS.ACTIVITY_EXECUTION, RETAIL_BON.PROCESS.PROCESS_INCIDENT, RETAIL_BON.PROCESS.ACTIVITY_LINEAGE" },
+      { "type": "object", "fqn": "RETAIL_BON.PUBLIC.RETAIL_ANALYST_AGENT" },
+      { "type": "object", "fqn": "RETAIL_BON.PUBLIC.RETAIL_ANALYST_AGENT_NO_ONTOLOGY" }
+    ],
+    "sections": [
+      { "id": "s-graph", "title": "Retail BON knowledge graph", "producerNotes": "Graph drawn by inline JS (NODES/EDGES arrays) from relationships created in the ontology; edit the arrays to change it." },
+      { "id": "s-process-map", "title": "Process, People and Data layers", "producerNotes": "Graph drawn by inline JS (P_NODES/P_EDGES) from relationships created by 14_process_ontology.sql (domain 'Retail BON - Process')." },
+      { "id": "s-rca", "title": "Root cause through the layers",
+        "dataSources": [
+          { "type": "query", "sql": "SELECT GOVERNING_SOP_VERSION, PERFORMER_CERTIFIED, COUNT(*) PICKS, 1000*SUM(IFF(EXECUTION_ID IN (SELECT INCIDENT_ID FROM RETAIL_BON.PROCESS.PROCESS_INCIDENT WHERE FAILURE_MODE_ID = 1), 1, 0))/COUNT(*) WRONG_SIZE_PER_1K FROM RETAIL_BON.PROCESS.ACTIVITY_EXECUTION WHERE TASK_TYPE = 'PICK' GROUP BY 1, 2" },
+          { "type": "query", "sql": "SELECT TASK_TYPE, PERFORMER_CERTIFIED, COUNT(*) N, AVG(INCIDENT_FLAG) INCIDENT_RATE FROM RETAIL_BON.PROCESS.ACTIVITY_EXECUTION WHERE TASK_TYPE LIKE 'ATTRIBUTE%' GROUP BY 1, 2" },
+          { "type": "query", "sql": "SELECT COUNT(*) LATE_SHORT_PO_LINES, SUM(IMPACTED_LATE_SHIPMENTS) LATE_SHIPMENTS FROM RETAIL_BON.PROCESS.ACTIVITY_LINEAGE" },
+          { "type": "query", "sql": "SELECT COUNT_IF(SECOND_APPROVER_EMPLOYEE_ID IS NULL) MISSING, COUNT(*) REQUIRED FROM RETAIL_BON.FINANCE_PAYMENTS.REFUND WHERE REFUND_AMOUNT > 150" }
+        ],
+        "producerNotes": "Numbers inlined from these queries on 2026-12-03 after 13_process_execution.sql seeded the four stories; re-run to refresh." }
+    ]
+  }
+  </script>
+  <style>
+    :root { color-scheme: light dark;
+      --bg: light-dark(#ffffff, #0d1520); --fg: light-dark(#1f2937, #e6ebf2); --muted: light-dark(#5b6472, #9aa6b6);
+      --accent: light-dark(#1a6ce8, #5aa2ff); --card: light-dark(#f3f7fc, #172231); --line: light-dark(#d5dde8, #2b3a4e); --head: light-dark(#0b2545, #f4f7fb); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+    .deck { position: relative; width: 100%; height: 100%; }
+    .slide { position: absolute; inset: 0 0 56px 0; padding: clamp(18px, 4vw, 56px) clamp(18px, 6vw, 90px);
+      display: none; flex-direction: column; overflow-y: auto; }
+    .slide.active { display: flex; animation: fade .35s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    h1 { font-size: clamp(30px, 5vw, 56px); margin: 0 0 10px; color: var(--head); line-height: 1.1; }
+    h2 { font-size: clamp(24px, 3.4vw, 38px); margin: 0 0 6px; color: var(--head); }
+    .kicker { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; margin-bottom: 6px; }
+    .time { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    p, li { font-size: clamp(16px, 1.6vw, 21px); line-height: 1.5; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+    .card h3 { margin: 0 0 6px; color: var(--accent); font-size: clamp(17px, 1.7vw, 21px); }
+    .card p { margin: 0; font-size: clamp(15px, 1.4vw, 18px); }
+    .quote { border-left: 5px solid var(--accent); background: var(--card); padding: 16px 22px; border-radius: 0 10px 10px 0;
+      font-size: clamp(18px, 2vw, 26px); font-style: italic; margin: 18px 0; }
+    .show { border: 2px dashed var(--accent); border-radius: 12px; padding: 14px 18px; margin-top: 16px; }
+    .show b { color: var(--accent); }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; background: var(--card); padding: 1px 6px; border-radius: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; font-size: clamp(14px, 1.4vw, 18px); }
+    th { background: var(--card); color: var(--head); }
+    .title-slide { justify-content: center; background: linear-gradient(135deg, #29b5e8 0%, #1a6ce8 60%, #11408f 100%); color: #fff; }
+    .title-slide h1, .title-slide .kicker { color: #fff; }
+    .title-slide p { color: #e8f2ff; max-width: 900px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+    .stat { background: rgba(255,255,255,.15); border-radius: 12px; padding: 12px 18px; min-width: 140px; }
+    .stat b { display: block; font-size: 30px; }
+    .timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 10px; }
+    .timeline .card b { display: block; font-size: 22px; color: var(--accent); margin-bottom: 4px; }
+    .vs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 10px; }
+    .vs .bad { border-top: 5px solid #e5484d; } .vs .good { border-top: 5px solid #30a46c; }
+    .graph-wrap { flex: 1; min-height: 360px; display: flex; flex-direction: column; }
+    #graph { width: 100%; flex: 1; min-height: 340px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+    .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+    .notes { display: none; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+    .show-notes .notes { display: block; }
+    .warn { background: light-dark(#fff7e6, #2b2210); border: 1px solid light-dark(#f0c36d, #7a5a17); border-radius: 12px; padding: 14px 20px; }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 12px;
+      padding: 0 18px; border-top: 1px solid var(--line); background: var(--bg); }
+    .bar button { font: inherit; font-size: 15px; padding: 7px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+    .bar button:hover { border-color: var(--accent); }
+    .progress { flex: 1; height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; }
+    .progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+    .count { color: var(--muted); font-size: 14px; min-width: 60px; text-align: right; }
+    .hint { color: var(--muted); font-size: 12px; }
+    @media (max-width: 600px) { .hint { display: none; } }
+  </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 Title -->
+  <section class="slide title-slide">
+    <div class="kicker">10-minute demo · Retail BON</div>
+    <h1>Business Ontology on Snowflake</h1>
+    <p>From governed data to governed <b>meaning</b>, and AI agents that use it.</p>
+    <div class="stats">
+      <div class="stat"><b>8</b>business domains</div>
+      <div class="stat"><b>92</b>ontology nodes</div>
+      <div class="stat"><b>173</b>relationships</div>
+      <div class="stat"><b>8</b>semantic views</div>
+      <div class="stat"><b>2</b>agents to compare</div>
+    </div>
+    <div class="notes">Open with the stakes: AI agents are only as trustworthy as the meaning they are grounded in.</div>
+  </section>
+
+  <!-- 2 Agenda -->
+  <section class="slide">
+    <div class="kicker">Agenda</div>
+    <h2>Ten minutes, three questions</h2>
+    <div class="timeline">
+      <div class="card"><b>0:00 – 2:30</b>What problems can an ontology solve?</div>
+      <div class="card"><b>2:30 – 7:00</b>How Snowflake's ontology layer solves them, and its main features</div>
+      <div class="card"><b>7:00 – 9:30</b>What makes Snowflake different</div>
+      <div class="card"><b>9:30 – 10:00</b>Recap and next steps</div>
+    </div>
+    <div class="show"><b>Demo assets:</b> the <code>RETAIL_BON</code> database (6 retail domain schemas plus <code>PEOPLE</code> and <code>PROCESS</code>, 8 semantic views), governance PDFs on <code>@PROCESS.GOVERNANCE_DOCS</code>, the <code>Retail BON - …</code> ontology domains, and two agents: <code>RETAIL_ANALYST_AGENT</code> (with the ontology) and <code>RETAIL_ANALYST_AGENT_NO_ONTOLOGY</code> (without it).</div>
+  </section>
+
+  <!-- 3 Problem -->
+  <section class="slide">
+    <div class="kicker">1 · The problem</div>
+    <h2>Data is governed. Meaning isn't.</h2>
+    <div class="time">0:00 – 2:30</div>
+    <div class="quote">"Ask three teams what 'revenue' is and you get three answers. AI agents make it worse: they answer confidently with whichever number they find first."</div>
+    <div class="grid">
+      <div class="card"><h3>Same word, different numbers</h3><p>"Revenue" could be Net Sales (orders), Captured Payments (finance) or GL revenue recognized.</p></div>
+      <div class="card"><h3>Jargon the data doesn't contain</h3><p>People say ATS, OOS, basket size or brand house. No column has those names.</p></div>
+      <div class="card"><h3>Domains are separate</h3><p>Nothing records that a Refund <em>reimburses</em> an Order Return.</p></div>
+    </div>
+  </section>
+
+  <!-- 4 Problem cont + show -->
+  <section class="slide">
+    <div class="kicker">1 · The problem</div>
+    <h2>…and it gets worse with AI</h2>
+    <div class="grid">
+      <div class="card"><h3>"Why" needs causal chains</h3><p>Refund Rate rises <em>because</em> Return Rate rises. That knowledge lives in people's heads.</p></div>
+      <div class="card"><h3>Definitions drift</h3><p>The semantic view metric changes and the documentation doesn't, or the other way round.</p></div>
+      <div class="card"><h3>AI amplifies ambiguity</h3><p>An LLM with no governed meaning silently picks an interpretation.</p></div>
+    </div>
+    <div class="show"><b>Live (30 s):</b> ask <code>RETAIL_ANALYST_AGENT_NO_ONTOLOGY</code><br>"What's our OOS rate by warehouse?" or "What's our revenue?"<br>Point out where it guesses or quietly picks one interpretation.</div>
+  </section>
+
+  <!-- 5 Features overview -->
+  <section class="slide">
+    <div class="kicker">2 · How Snowflake solves it</div>
+    <h2>The ontology layer: main features</h2>
+    <div class="time">2:30 – 7:00</div>
+    <div class="grid">
+      <div class="card"><h3>① Domains and nodes</h3><p>Entities (Customer, SKU, Sales Order) and metrics (Net Sales, Refund Rate), each with a definition, synonyms, formula and exclusions.</p></div>
+      <div class="card"><h3>② Typed relationships</h3><p>A knowledge graph: HAS_PART, HAS_VARIANT, CLASSIFIES, MEASURES, DERIVES, plus custom labels.</p></div>
+      <div class="card"><h3>③ Representations</h3><p>Each node links to semantic view metrics and entities, tables, columns, dashboards or external BI objects.</p></div>
+      <div class="card"><h3>④ Governance workflow</h3><p>Draft, approve, and steward-reviewed edit cards, with provenance and full change history.</p></div>
+      <div class="card"><h3>⑤ Fast bootstrap</h3><p>Build from semantic views, dbt, table comments or documents, with AI extraction and drift detection.</p></div>
+      <div class="card"><h3>⑥ Agent-ready</h3><p>Cortex Agents search the ontology for meaning and use semantic views for the numbers.</p></div>
+    </div>
+  </section>
+
+  <!-- 6 Graph -->
+  <section class="slide" id="s-graph">
+    <div class="kicker">2 · Typed relationships</div>
+    <h2>Retail BON: one graph across six domains</h2>
+    <div class="graph-wrap"><svg id="graph" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Retail BON ontology graph"></svg></div>
+    <div class="legend" id="legend"></div>
+    <div class="notes">Trace one path aloud: Customer places Sales Order. Payment settles it. Refund reverses the Payment and reimburses the Order Return, which returns an Order Line. 22 of the 63 edges cross domain boundaries, which is exactly what separate semantic views can't express.</div>
+  </section>
+
+  <!-- 7 Node anatomy -->
+  <section class="slide">
+    <div class="kicker">2 · Nodes and representations</div>
+    <h2>Anatomy of a governed metric: Net Sales</h2>
+    <div class="table-wrap"><table>
+      <tr><th style="width:24%">Domain</th><td>Retail BON - Orders &amp; Supply Chain</td></tr>
+      <tr><th>Kind</th><td>METRIC</td></tr>
+      <tr><th>Definition</th><td>Merchandise value of Sales Orders after Promotion discounts, excluding shipping and tax, in order currency (USD for NA, EUR for EU).</td></tr>
+      <tr><th>Formula</th><td><code>SUM(NET_AMOUNT)</code></td></tr>
+      <tr><th>Exclusions</th><td>Cancelled orders excluded from recognized sales</td></tr>
+      <tr><th>Synonyms</th><td>revenue · net revenue · sales</td></tr>
+      <tr><th>Relationships</th><td>MEASURES Sales Order · DERIVES Average Order Value · <em>collected as</em> Captured Payments</td></tr>
+      <tr><th>Represented by</th><td><code>ORDERS_SUPPLY_CHAIN_SV</code> → metric <code>NET_SALES</code></td></tr>
+      <tr><th>Governance</th><td>ACTIVE · source MANUAL · history tracked</td></tr>
+    </table></div>
+  </section>
+
+  <!-- 8 Live comparison -->
+  <section class="slide">
+    <div class="kicker">2 · Agents use it</div>
+    <h2>Live: same question, two agents</h2>
+    <div class="quote">"How is Refund Rate defined and what drives it?"</div>
+    <div class="vs">
+      <div class="card bad"><h3>Without the ontology</h3><p>Infers a definition from tool descriptions, then breaks the number down by dimension. The "why" is guesswork.</p></div>
+      <div class="card good"><h3>With the ontology</h3><p>Cites <code>Retail BON - Finance &amp; Payments.Refund Rate</code> and its formula, follows "Rises when Return Rate rises", and measures both rates with governed metrics.</p></div>
+    </div>
+    <div class="show"><b>Also try:</b> "What's our ATS for Outdoor?" · "What's our dispute rate?" · "Basket size by channel last quarter"</div>
+  </section>
+
+  <!-- 8b Process layer map -->
+  <section class="slide" id="s-process-map">
+    <div class="kicker">2 · Process + People + Data</div>
+    <h2>The Process layer connects documents to people and data</h2>
+    <p style="margin:0 0 6px">20 governance PDFs were parsed with <code>AI_PARSE_DOCUMENT</code>, and <code>AI_COMPLETE</code> extracted 385 keywords, 99.7% of them mapped to activities, controls, roles and certifications.</p>
+    <div class="graph-wrap"><svg id="pgraph" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Process, People and Data ontology graph"></svg></div>
+    <div class="legend" id="plegend"></div>
+    <div class="notes">Read it top to bottom: a Governance Document defines Activities and Controls. An Activity is performed by a Role, and a Control requires a Certification. Each Activity Execution is done by an Employee and acts on a retail record. A Process Incident is attributed to a root cause. The Process domain has 21 nodes and 60 edges, and 30 of those edges cross into People and the retail domains.</div>
+  </section>
+
+  <!-- 8c Root cause stories -->
+  <section class="slide" id="s-rca">
+    <div class="kicker">2 · Root cause</div>
+    <h2>Trace a problem through all three layers</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Symptom (data)</th><th>Process cause</th><th>People cause</th><th>Evidence</th></tr>
+      <tr><td>Wrong-size Apparel returns jump in 2026</td><td>SOP-FUL-001 v2.0 (2026-01-01) removed <em>Verify Size and SKU</em> and retired the Size Verification Check</td><td>Pickers without the Apparel Sizing certification</td><td>Under v2.0: 32.7 wrong-size incidents per 1,000 picks by uncertified pickers vs 2.2 by certified (v1.0: 10.2 vs 5.6)</td></tr>
+      <tr><td>Not-as-described returns</td><td>Product Data Steward Review lets manual attributes through</td><td>Merchandisers without the Product Data Steward certification</td><td>33.0% of returns are not-as-described on manual-heavy products vs 16.8% on feed-heavy. Incident rate on manual entries: 79.2% uncertified, 50.6% certified, 10.4% feed</td></tr>
+      <tr><td>Stockouts and late deliveries</td><td>Late or short supplier POs (Procure to Receive) starve Inbound, then Fulfillment</td><td>Traceable to the buyer and receiver on each PO (no people effect measured)</td><td>606 late or short PO lines were followed by a stockout, linked to 189 late customer shipments. Guangzhou Audio has the most (24)</td></tr>
+      <tr><td>Large refunds without a second approval</td><td>POL-REF-001 Refund Dual Approval skipped</td><td>First approvers without Refund Authority Level 2</td><td>219 of 1,990 refunds above 150 (11.0%). Missing 14.1% of the time when the approver isn't certified vs 2.4% when they are</td></tr>
+    </table></div>
+    <div class="show"><b>Live:</b> ask <code>RETAIL_ANALYST_AGENT</code> "Why did wrong-size Apparel returns go up in 2026? Give the root cause." It moves from the return rate (orders) to SOP version and retired control (process) to picker certification (process + people).</div>
+    <div class="notes">Each row is one causal chain: a document or control change, the activity it affected, the people gap, and the effect on data. The agent's root-cause playbook walks these in order using the process tool and the domain tools.</div>
+  </section>
+
+  <!-- 9 Differentiators -->
+  <section class="slide">
+    <div class="kicker">3 · Differentiators</div>
+    <h2>What makes Snowflake's ontology different</h2>
+    <div class="time">7:00 – 9:30</div>
+    <div class="grid">
+      <div class="card"><h3>Native in the platform</h3><p>No separate graph database, glossary tool or sync pipeline. Meaning lives next to the data.</p></div>
+      <div class="card"><h3>Linked to executable semantics</h3><p>Definitions point to semantic view metrics, so a governed metric computes the number, not an LLM.</p></div>
+      <div class="card"><h3>One security model</h3><p>The same access control covers domains, semantic views and tables. Agents respect the caller's privileges.</p></div>
+      <div class="card"><h3>Built for AI agents</h3><p>Agents use it to resolve terms, settle ambiguity and follow "why" chains.</p></div>
+      <div class="card"><h3>Part of Horizon</h3><p>It sits alongside lineage, quality, tags and external BI metadata.</p></div>
+      <div class="card"><h3>Stewardship and provenance</h3><p>Every definition shows whether a person approved it or AI proposed it.</p></div>
+    </div>
+  </section>
+
+  <!-- 10 Close -->
+  <section class="slide">
+    <div class="kicker">4 · Close</div>
+    <h2>Numbers + meaning = trustworthy answers</h2>
+    <div class="time">9:30 – 10:00</div>
+    <div class="quote">"Other tools give you a glossary <em>about</em> your data. Snowflake puts business meaning <em>in</em> the platform, linked to governed metrics, secured the same way, and used directly by agents."</div>
+    <div class="grid">
+      <div class="card"><h3>Semantic views</h3><p>Consistent <b>numbers</b></p></div>
+      <div class="card"><h3>Business ontology</h3><p>Consistent <b>meaning and connections</b></p></div>
+      <div class="card"><h3>Next steps</h3><p>Bootstrap from your semantic views, have stewards approve key metrics, then add ontology search to your agents.</p></div>
+    </div>
+  </section>
+
+  <!-- 11 Appendix questions -->
+  <section class="slide">
+    <div class="kicker">Appendix</div>
+    <h2>Questions to ask both agents</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Category</th><th>Ask</th><th>Expected difference</th></tr>
+      <tr><td>Definitions</td><td>"How is Net Sales defined? Does it include shipping and tax?"</td><td>The ontology agent quotes the governed definition, formula and exclusions</td></tr>
+      <tr><td>Synonyms</td><td>"ATS for Outdoor at the Reno DC?" · "dispute rate?"</td><td>Maps the jargon to Available Units and Chargeback Rate</td></tr>
+      <tr><td>Connections</td><td>"How does a Refund relate to a Payment and an Order Return?"</td><td>Describes the governed relationship chain</td></tr>
+      <tr><td>Why</td><td>"Why did Northwind's refund rate rise in 2026?"</td><td>Follows Refund Rate to Return Rate to return reasons</td></tr>
+      <tr><td>Ambiguity</td><td>"What's our revenue?"</td><td>Names the governed concept or asks which one you mean</td></tr>
+      <tr><td>Root cause</td><td>"Why did wrong-size Apparel returns go up in 2026?"</td><td>Links the SOP-FUL-001 v2.0 change and the retired size check to uncertified pickers</td></tr>
+      <tr><td>Root cause</td><td>"What is the root cause of not-as-described returns? Compare manual and feed attributes."</td><td>Data cause (manual entry) plus a people cause (no steward certification)</td></tr>
+      <tr><td>Upstream</td><td>"Which suppliers' late or short deliveries cause the most stockouts and late shipments?"</td><td>Uses the process lineage from POs to stockouts to shipments</td></tr>
+      <tr><td>Compliance</td><td>"How often are large refunds issued without the required second approval, and why?"</td><td>Dual approval missing rate and the approver's certification</td></tr>
+      <tr><td>Control</td><td>"Net sales by department last quarter, by currency"</td><td>Both should match</td></tr>
+    </table></div>
+  </section>
+
+
+</div>
+
+<div class="bar">
+  <button id="prev" type="button">‹ Prev</button>
+  <div class="progress"><div id="prog"></div></div>
+  <span class="count" id="count"></span>
+  <button id="notesBtn" type="button">Notes</button>
+  <button id="next" type="button">Next ›</button>
+  <span class="hint">← → / Space · N notes</span>
+</div>
+
+<script>
+(function () {
+  // ---------- Slide navigation ----------
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+    document.getElementById('prog').style.width = ((i + 1) / slides.length * 100) + '%';
+  }
+  document.getElementById('prev').addEventListener('click', () => show(i - 1));
+  document.getElementById('next').addEventListener('click', () => show(i + 1));
+  document.getElementById('notesBtn').addEventListener('click', () => document.body.classList.toggle('show-notes'));
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
+  });
+  let tx = null;
+  document.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+  show(0);
+
+  // ---------- Knowledge graph (inline SVG, no libraries) ----------
+  const DOMAINS = {
+    prod: { name: 'Product & Master Data', c: '#1a6ce8' },
+    off:  { name: 'Offers, Pricing & Inventory', c: '#d97706' },
+    mer:  { name: 'Merchant & Organization', c: '#4f46e5' },
+    cust: { name: 'Customer & Personalization', c: '#16a34a' },
+    ord:  { name: 'Orders & Supply Chain', c: '#db2777' },
+    fin:  { name: 'Finance & Payments', c: '#7c3aed' }
+  };
+  const W = 190, H = 58;
+  const NODES = {
+    storefront: { x: 360,  y: 80,  d: 'mer',  t: 'Storefront' },
+    merchant:   { x: 640,  y: 80,  d: 'mer',  t: 'Merchant' },
+    product:    { x: 940,  y: 80,  d: 'prod', t: 'Product' },
+    customer:   { x: 110,  y: 300, d: 'cust', t: 'Customer' },
+    order:      { x: 360,  y: 300, d: 'ord',  t: 'Sales Order' },
+    line:       { x: 640,  y: 300, d: 'ord',  t: 'Order Line' },
+    sku:        { x: 940,  y: 300, d: 'prod', t: 'SKU' },
+    payment:    { x: 240,  y: 520, d: 'fin',  t: 'Payment' },
+    refund:     { x: 500,  y: 520, d: 'fin',  t: 'Refund' },
+    ret:        { x: 760,  y: 520, d: 'ord',  t: 'Order Return' },
+    inv:        { x: 1080, y: 520, d: 'off',  t: 'Inventory Position' }
+  };
+  const EDGES = [
+    ['customer', 'order', 'places'],
+    ['order', 'storefront', 'placed on'],
+    ['merchant', 'storefront', 'has part'],
+    ['merchant', 'product', 'owns (via Brand)'],
+    ['order', 'line', 'has part'],
+    ['line', 'sku', 'references'],
+    ['product', 'sku', 'has variant'],
+    ['customer', 'payment', 'makes'],
+    ['payment', 'order', 'settles'],
+    ['refund', 'payment', 'reverses'],
+    ['refund', 'ret', 'reimburses'],
+    ['ret', 'line', 'returns'],
+    ['inv', 'sku', 'tracks stock of']
+  ];
+  const NS = 'http://www.w3.org/2000/svg';
+  const css = getComputedStyle(document.documentElement);
+  const fg = css.getPropertyValue('--fg').trim() || '#1f2937';
+  const muted = css.getPropertyValue('--muted').trim() || '#5b6472';
+  const bg = css.getPropertyValue('--bg').trim() || '#ffffff';
+
+  function drawGraph(svgId, legendId, domains, nodes, edges, W, H, fontNode, fontEdge) {
+    const svg = document.getElementById(svgId);
+    function el(tag, attrs, parent) {
+      const e = document.createElementNS(NS, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e);
+      return e;
+    }
+    const defs = el('defs', {});
+    const mk = el('marker', { id: svgId + '-arrow', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '9', markerHeight: '9', orient: 'auto-start-reverse' }, defs);
+    el('path', { d: 'M0,0 L10,5 L0,10 z', fill: muted }, mk);
+    // clip a line from the centre of box n towards point (tx,ty) at the box border
+    function clip(n, tx, ty) {
+      const dx = tx - n.x, dy = ty - n.y;
+      const sx = (W / 2 + 4) / Math.abs(dx || 1e-6), sy = (H / 2 + 4) / Math.abs(dy || 1e-6);
+      const s = Math.min(sx, sy);
+      return [n.x + dx * s, n.y + dy * s];
+    }
+    const edgeLayer = el('g', {}), labelLayer = el('g', {}), nodeLayer = el('g', {});
+    edges.forEach(([a, b, label]) => {
+      const A = nodes[a], B = nodes[b];
+      const [x1, y1] = clip(A, B.x, B.y), [x2, y2] = clip(B, A.x, A.y);
+      el('line', { x1, y1, x2, y2, stroke: muted, 'stroke-width': 2.2, 'marker-end': 'url(#' + svgId + '-arrow)' }, edgeLayer);
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const t = el('text', { x: mx, y: my + 5, 'text-anchor': 'middle', 'font-size': fontEdge, 'font-weight': 600, fill: fg,
+        'font-family': '-apple-system, system-ui, sans-serif', 'paint-order': 'stroke', stroke: bg, 'stroke-width': 7, 'stroke-linejoin': 'round' }, labelLayer);
+      t.textContent = label;
+    });
+    Object.values(nodes).forEach((n) => {
+      const c = domains[n.d].c;
+      el('rect', { x: n.x - W / 2, y: n.y - H / 2, width: W, height: H, rx: 12, fill: c, stroke: c, 'stroke-width': 2 }, nodeLayer);
+      const t = el('text', { x: n.x, y: n.y + 6, 'text-anchor': 'middle', 'font-size': fontNode, 'font-weight': 700, fill: '#ffffff',
+        'font-family': '-apple-system, system-ui, sans-serif' }, nodeLayer);
+      t.textContent = n.t;
+    });
+    const legend = document.getElementById(legendId);
+    Object.values(domains).forEach((d) => {
+      const s = document.createElement('span');
+      s.style.setProperty('--c', d.c);
+      s.textContent = d.name;
+      legend.appendChild(s);
+    });
+  }
+  drawGraph('graph', 'legend', DOMAINS, NODES, EDGES, W, H, 20, 17);
+
+  // ---------- Process + People + Data map ----------
+  const P_DOMAINS = {
+    proc: { name: 'Process', c: '#0f766e' },
+    ppl:  { name: 'People', c: '#ea580c' },
+    mer:  DOMAINS.mer,
+    data: { name: 'Retail data (Orders, Finance, Product)', c: '#db2777' }
+  };
+  const P_NODES = {
+    doc:   { x: 130,  y: 70,  d: 'proc', t: 'Governance Document' },
+    act:   { x: 430,  y: 70,  d: 'proc', t: 'Process Activity' },
+    ctl:   { x: 760,  y: 70,  d: 'proc', t: 'Control' },
+    cert:  { x: 1080, y: 70,  d: 'ppl',  t: 'Certification' },
+    kw:    { x: 130,  y: 230, d: 'proc', t: 'Document Keyword' },
+    role:  { x: 360,  y: 230, d: 'ppl',  t: 'Role' },
+    fm:    { x: 1000, y: 230, d: 'proc', t: 'Failure Mode' },
+    emp:   { x: 150,  y: 400, d: 'mer',  t: 'Employee' },
+    exec:  { x: 560,  y: 400, d: 'proc', t: 'Activity Execution' },
+    inc:   { x: 900,  y: 400, d: 'proc', t: 'Process Incident' },
+    rc:    { x: 830,  y: 550, d: 'proc', t: 'Root Cause' },
+    rec:   { x: 560,  y: 550, d: 'data', t: 'Shipment / Refund' },
+    rate:  { x: 1085, y: 550, d: 'data', t: 'Return Rate' }
+  };
+  const P_EDGES = [
+    ['doc', 'act', 'defines'],
+    ['ctl', 'act', 'checks'],
+    ['act', 'role', 'performed by role'],
+    ['ctl', 'cert', 'requires'],
+    ['ctl', 'fm', 'prevents'],
+    ['doc', 'kw', 'has part'],
+    ['emp', 'exec', 'performs'],
+    ['exec', 'act', 'executes'],
+    ['exec', 'rec', 'acts on'],
+    ['inc', 'exec', 'raised on'],
+    ['inc', 'fm', 'occurrence of'],
+    ['inc', 'rc', 'attributed to'],
+    ['fm', 'rate', 'raises']
+  ];
+  drawGraph('pgraph', 'plegend', P_DOMAINS, P_NODES, P_EDGES, 210, 54, 17, 15);
+})();
+</script>
+</body>
+</html>
