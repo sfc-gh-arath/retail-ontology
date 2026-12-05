@@ -10,7 +10,13 @@ A Cortex Agent uses all three layers to answer *"what"*, *"how much"* and *"why"
 
 ## Demo video
 
-[![Watch the demo video (2.5 min)](retail-ontology-demo-thumb.jpg)](retail-ontology-demo.mp4)
+[![Watch the demo video (2.5 min)](https://github.com/user-attachments/assets/82ed523d-faa0-4842-9261-1606367776aa)]
+
+
+
+
+
+
 
 Click the image to play the 2.5-minute walkthrough: architecture, governance documents, the ontology graph, and the agent tracing a root cause in Snowflake Intelligence. Captions are burned in. Product screens are simplified mocks of the reference build, and the data is synthetic.
 
