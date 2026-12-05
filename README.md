@@ -1,5 +1,9 @@
 # Retail Ontology on Snowflake (Retail BON)
 
+https://github.com/user-attachments/assets/82ed523d-faa0-4842-9261-1606367776aa
+
+The above video provides a 2.5-minute walkthrough: architecture, governance documents, the ontology graph, and the agent tracing a root cause in Snowflake CoWork. 
+
 An end-to-end example of a **business ontology for a direct-to-consumer retailer**, built entirely on Snowflake. It connects three layers of the business:
 
 - **People:** who does the work (roles, skills, certifications, reviews, tasks).
@@ -8,17 +12,8 @@ An end-to-end example of a **business ontology for a direct-to-consumer retailer
 
 A Cortex Agent uses all three layers to answer *"what"*, *"how much"* and *"why"* questions. For example, *"Why did wrong-size returns rise?"* is traced from the metric, to a change in an SOP, to uncertified pickers.
 
-## Demo video
-
-[![Watch the demo video (2.5 min)](https://github.com/user-attachments/assets/82ed523d-faa0-4842-9261-1606367776aa)]
 
 
-
-
-
-
-
-Click the image to play the 2.5-minute walkthrough: architecture, governance documents, the ontology graph, and the agent tracing a root cause in Snowflake Intelligence. Captions are burned in. Product screens are simplified mocks of the reference build, and the data is synthetic.
 
 ## What's inside
 
