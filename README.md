@@ -8,6 +8,12 @@ An end-to-end example of a **business ontology for a direct-to-consumer retailer
 
 A Cortex Agent uses all three layers to answer *"what"*, *"how much"* and *"why"* questions. For example, *"Why did wrong-size returns rise?"* is traced from the metric, to a change in an SOP, to uncertified pickers.
 
+## Demo video
+
+[![Watch the demo video (2.5 min)](retail-ontology-demo-thumb.jpg)](retail-ontology-demo.mp4)
+
+Click the image to play the 2.5-minute walkthrough: architecture, governance documents, the ontology graph, and the agent tracing a root cause in Snowflake Intelligence. Captions are burned in. Product screens are simplified mocks of the reference build, and the data is synthetic.
+
 ## What's inside
 
 | Layer | Snowflake features |
