@@ -1,6 +1,8 @@
 # Retail Ontology on Snowflake (Retail BON)
 
 > **Note:** Business Ontology in Snowflake Horizon Catalog is a preview feature and is rolling out in phases. Check that it is available in your account before you start.
+>
+> **Note:** Based on the latest recommendations in the Snowflake documentation, we will soon update this codebase to use Cortex Sense instead of Business Ontology search.
 
 
 https://github.com/user-attachments/assets/703ab135-ad6f-4664-a1a6-807635e25463

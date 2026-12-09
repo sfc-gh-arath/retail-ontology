@@ -80,4 +80,4 @@ Run each question on both agents and note:
 5. Which tools did it call?
 6. For root-cause questions: did it name the process cause (SOP version, control) and the people cause (certification), with numbers for each link?
 
-I can run this set against both agents and put the results in a comparison table if that's useful.
+Run this set against both agents and put the results in a comparison table if that's useful.
