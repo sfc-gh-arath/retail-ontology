@@ -1,6 +1,9 @@
 # Retail Ontology on Snowflake (Retail BON)
 
-https://github.com/user-attachments/assets/82ed523d-faa0-4842-9261-1606367776aa
+
+https://github.com/user-attachments/assets/703ab135-ad6f-4664-a1a6-807635e25463
+
+
 
 The above video provides a 2.5-minute walkthrough: architecture, governance documents, the ontology graph, and the agent tracing a root cause in Snowflake CoWork. 
 
