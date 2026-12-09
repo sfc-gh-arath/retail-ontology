@@ -19,7 +19,7 @@ A full run takes about 30 to 45 minutes. Most of that is the AI extraction steps
 | Ontology | 8 domains named `Retail BON - …`:<br>• 6 retail domains: 50 nodes, 63 relationships<br>• People: 20 nodes<br>• Process: 21 nodes, 60 edges<br>Each node is linked to tables, columns and semantic view metrics. |
 | Documents | 20 PDFs on `@RETAIL_BON.PROCESS.GOVERNANCE_DOCS`, parsed with `AI_PARSE_DOCUMENT`. Keywords are extracted with `AI_COMPLETE` and mapped to process and people entities. |
 | Agents | • `RETAIL_BON.PUBLIC.RETAIL_ANALYST_AGENT`: ontology search plus 8 semantic view tools, with a root-cause playbook<br>• `RETAIL_BON.PUBLIC.RETAIL_ANALYST_AGENT_NO_ONTOLOGY`: the 6 retail semantic views only, kept for comparison |
-| Demo assets | `ontology_demo.html` (slide deck), `demo-guide.md`, `sample-questions.md` |
+| Demo assets | `sample-questions.md` |
 
 ## 2. Prerequisites
 
@@ -111,13 +111,11 @@ SELECT SNOWFLAKE.CORTEX.DATA_AGENT_RUN('RETAIL_BON.PUBLIC.RETAIL_ANALYST_AGENT',
  $${"messages":[{"role":"user","content":[{"type":"text","text":"Why did wrong-size Apparel returns go up in 2026? Give the root cause."}]}],"stream":false}$$);
 ```
 
-The exact numbers vary a little between builds, because the employee assignments are hash-based and the AI extraction is not fully deterministic. The direction and size of every signal should match the table in `ontology_demo.html` (slide "Trace a problem through all three layers").
+The exact numbers vary a little between builds, because the employee assignments are hash-based and the AI extraction is not fully deterministic. The direction of every signal stays the same.
 
 ## 6. Run the demo
 
-1. Open `ontology_demo.html` in a browser. Use the arrow keys or Space to move between slides and N to show speaker notes. The deck is self-contained, with no network calls.
-2. Follow `demo-guide.md` for the 10-minute talk track.
-3. Use `sample-questions.md` to compare the two agents in Snowflake Intelligence or with `DATA_AGENT_RUN`. Sections 6 and 7 cover People and Process root cause.
+Use `sample-questions.md` to compare the two agents in Snowflake Intelligence or with `DATA_AGENT_RUN`. Sections 6 and 7 cover People and Process root cause.
 
 ## 7. Known gotchas
 
@@ -152,10 +150,6 @@ The ontology domains live outside the database, so dropping `RETAIL_BON` doesn't
 | File | Purpose |
 |---|---|
 | `scripts/01_setup.sql` … `scripts/14_process_ontology.sql`, `scripts/03b_ontology_base.sql` | Build scripts (order in §3) |
-| `ontology_demo.html` | Slide deck, including the Process map and root-cause slides |
-| `ontology_learnings.html` | Notes on lessons from building the ontology |
-| `demo-guide.md` | Talk track |
 | `sample-questions.md` | Questions to compare the two agents |
-| `requirements.md` | Original requirements |
 | `infographics/` | SVG and PNG diagrams (local only, not in the repository) |
 | `merchant usecases/` | Background material (local only, not in the repository) |

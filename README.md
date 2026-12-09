@@ -1,5 +1,7 @@
 # Retail Ontology on Snowflake (Retail BON)
 
+> **Note:** Business Ontology in Snowflake Horizon Catalog is a preview feature and is rolling out in phases. Check that it is available in your account before you start.
+
 
 https://github.com/user-attachments/assets/703ab135-ad6f-4664-a1a6-807635e25463
 
@@ -46,10 +48,7 @@ The data includes four root-cause stories you can demo:
 | `scripts/03b_ontology_base.sql`, `scripts/09_people_ontology.sql`, `scripts/14_process_ontology.sql` | Business Ontology domains, nodes, relationships and representations |
 | `scripts/04_agent.sql`, `scripts/05_agent_no_ontology.sql` | Cortex Agents |
 | `SETUP_GUIDE.md` | **Start here.** Prerequisites, the exact build order, verification queries, gotchas and teardown |
-| `ontology_demo.html` | Self-contained slide deck for the demo. Open it in a browser; arrow keys move between slides and N shows notes |
-| `demo-guide.md` | 10-minute talk track |
 | `sample-questions.md` | Questions that show the difference between the agent with the ontology and the one without |
-| `ontology_learnings.html` | Notes and lessons learned from building the ontology |
 
 ## How to use it
 
@@ -61,7 +60,7 @@ The data includes four root-cause stories you can demo:
    - a role that can create databases, warehouses and agents.
 2. **Run the scripts in `scripts/`, in the order in `SETUP_GUIDE.md` §3.** The order isn't strictly numeric: the semantic views and ontology run after the People and Process scripts. Run each file top to bottom in one session, in a Snowsight worksheet or any multi-statement SQL client.
 3. **Verify the build** with the queries in `SETUP_GUIDE.md` §5, and smoke-test the agent.
-4. **Run the demo** with `ontology_demo.html` and `demo-guide.md`. Then ask the questions in `sample-questions.md` to both agents in Snowflake Intelligence.
+4. **Run the demo.** Ask the questions in `sample-questions.md` to both agents in Snowflake Intelligence.
 5. **Tear down** with `SETUP_GUIDE.md` §8. The ontology domains have to be deleted separately from the database.
 
 ## Notes
